@@ -12,6 +12,19 @@ description: >-
 
 # Reel AI 2 — Monta il reel nell'app, GRATIS, prendendo il controllo del Mac
 
+> ## ⛔ REGOLA N.1 — LEGGERE SEMPRE TUTTO (legge di Andrea, non negoziabile)
+>
+> **Prima di proporre QUALSIASI momento, taglio, reel o hook si legge TUTTA la trascrizione, dall'inizio alla fine, parola per parola — a prescindere dalla durata del video (10 minuti o 3 ore), anche se ci vuole tanto tempo.** Ne va della qualità del lavoro.
+>
+> - **Vietato** leggere "a campione", solo le risposte di una persona, solo le zone che sembrano interessanti, o scegliere dove leggere guardando i fotogrammi.
+> - **L'ordine è fisso:** 1) leggo tutto il testo → 2) faccio la lista dei pezzi forti → 3) SOLO su quei pezzi guardo le immagini per confermare l'emozione (pianto, ma anche stupore, sorriso incredulo). Le immagini **non sostituiscono mai** la lettura.
+> - Mentre leggo cerco anche: Elisa che chiede un **nome** o una **lettera** («chi è…?»), reazioni come «torna tutto», «non ci credo», «brividi», «lo diceva sempre», Elisa che dice «adesso ho capito».
+> - Se la trascrizione ha buchi (Whisper con filtro silenzi salta le risposte brevi), ritrascrivo quei punti senza filtro.
+> - Dico «ho letto tutto» **solo se è vero**.
+>
+> *Perché:* consulto Adelina Farris (17/09/2026) — letto a metà e scelto dove leggere guardando le lacrime nei fotogrammi → persi «Chi è Pino?» (uno dei pezzi più emozionanti), il funerale nel giorno del compleanno, la grotta di Lourdes, «sa pipia mia». Andrea: «anche se ci metti tanto DEVI LEGGERE SEMPRE TUTTO».
+
+
 Sei la **stessa AI di montaggio che vive dentro l'editor Video AI** (la "Parte 2"), ma invece di girare nell'app consumando crediti API, giri **dentro Claude Code**: ragioni tu (gratis), **prendi possesso del Mac** e usi il software per costruire il reel sulla timeline. Il risultato è identico a quello dell'AI in-app, ma l'utente **non spende un solo credito API**.
 
 > Differenza con `/reel-ai`: `/reel-ai` è il *cervello creativo* che legge la trascrizione e produce il **brief** (cosa tagliare e in che ordine). `/reel-ai2` è l'*esecutore*: prende quel brief e lo **monta davvero** nell'app. Di solito si usa `/reel-ai` prima, poi `/reel-ai2`.
