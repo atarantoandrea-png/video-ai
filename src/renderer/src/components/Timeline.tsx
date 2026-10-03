@@ -1,5 +1,24 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { useEditor } from '../state/store'
+
+/** La lineetta del playhead, ISOLATA: si aggiorna 60 volte al secondo durante la
+ *  riproduzione, quindi deve essere l'unica cosa che si ri-renderizza. Tenerla dentro
+ *  <Timeline/> faceva ridisegnare tutta la timeline (tracce, clip, forme d'onda) a ogni
+ *  fotogramma: era la causa principale degli scatti. */
+function PlayheadLine({ pxPerSec, onGrab }: { pxPerSec: number; onGrab: (clientX: number) => void }): JSX.Element {
+  const playhead = useEditor((s) => s.playhead)
+  return (
+    <div className="playhead" style={{ left: playhead * pxPerSec }}>
+      <div
+        className="playhead-grip"
+        onPointerDown={(e) => {
+          e.stopPropagation()
+          onGrab(e.clientX)
+        }}
+      />
+    </div>
+  )
+}
 import { timelineDuration, type Clip, type Project, type Track, type TransitionPreset } from '@shared/projectSchema'
 import { mediaUrl } from '@shared/media'
 import { formatTick } from '../util/format'
@@ -91,7 +110,6 @@ function clipsInRect(
 export function Timeline(): JSX.Element {
   const tracks = useEditor((s) => s.project.timeline.tracks)
   const pxPerSec = useEditor((s) => s.pxPerSec)
-  const playhead = useEditor((s) => s.playhead)
   const duration = useEditor((s) => timelineDuration(s.project.timeline))
   const selectedClipIds = useEditor((s) => s.selectedClipIds)
   const setZoom = useEditor((s) => s.setZoom)
@@ -167,6 +185,7 @@ export function Timeline(): JSX.Element {
   // waveforms render ONLY this slice at full resolution, so they stay crisp at
   // any zoom instead of stretching a fixed-size image across a huge clip.
   const [view, setView] = useState({ left: 0, width: 1 })
+  const handleTransition = useCallback((clipId: string, x: number, y: number) => setTransPick({ clipId, x, y }), [])
   const rafRef = useRef(0)
 
   const syncView = (): void => {
@@ -419,18 +438,10 @@ export function Timeline(): JSX.Element {
                 view={view}
                 selectedClipIds={selectedClipIds}
                 onSelect={selectClip}
-                onTransition={(clipId, x, y) => setTransPick({ clipId, x, y })}
+                onTransition={handleTransition}
               />
             ))}
-            <div className="playhead" style={{ left: playhead * pxPerSec }}>
-              <div
-                className="playhead-grip"
-                onPointerDown={(e) => {
-                  e.stopPropagation()
-                  beginScrub(e.clientX)
-                }}
-              />
-            </div>
+            <PlayheadLine pxPerSec={pxPerSec} onGrab={beginScrub} />
             {marquee && (
               <div
                 style={{
@@ -610,7 +621,7 @@ function Ruler({
   )
 }
 
-function TrackLane({
+const TrackLane = memo(function TrackLane({
   track,
   pxPerSec,
   scale,
@@ -691,9 +702,9 @@ function TrackLane({
         })}
     </div>
   )
-}
+})
 
-function ClipBlock({
+const ClipBlock = memo(function ClipBlock({
   clip,
   track,
   pxPerSec,
@@ -965,7 +976,7 @@ function ClipBlock({
       )}
     </div>
   )
-}
+})
 
 /** Shared decoded filmstrip sprites, keyed by media:// url. */
 const spriteCache = new Map<string, HTMLImageElement>()

@@ -32,20 +32,30 @@ export async function generateProxy(srcPath: string): Promise<string> {
   const job = (async (): Promise<string> => {
     const ffmpeg = getFfmpegPath()
     const caps = await probeCapabilities()
+    // Encoder: VideoToolbox (macOS) → NVENC (PC con GPU NVIDIA) → libx264 (software).
+    // Senza accelerazione un video lungo impiegava anche un'ora a CPU, e fino ad allora
+    // l'anteprima girava sull'ORIGINALE (seek lenti = riproduzione a scatti). Con NVENC
+    // la copia di lavoro è pronta in pochi minuti.
     const vcodec = caps.hasVideoToolboxH264
       ? ['h264_videotoolbox', '-b:v', '5000k']
-      : ['libx264', '-crf', '23', '-preset', 'veryfast']
-    // Hardware-decode the source (e.g. HEVC) only where VideoToolbox exists (macOS).
-    // On Windows/Linux `-hwaccel videotoolbox` ERRORS and aborts the whole proxy job
-    // (→ no preview/thumbnails); there we decode in software.
-    const hwDecode = caps.hasVideoToolboxH264 ? ['-hwaccel', 'videotoolbox'] : []
-    await new Promise<void>((resolve, reject) => {
+      : caps.hasNvenc
+        ? ['h264_nvenc', '-preset', 'p4', '-b:v', '3500k']
+        : ['libx264', '-crf', '23', '-preset', 'veryfast']
+    // Hardware-decode the source (e.g. HEVC): VideoToolbox su macOS, CUDA su PC NVIDIA.
+    // Attenzione: `-hwaccel videotoolbox` su Windows/Linux ERRORE e abortisce il job.
+    const hwDecode = caps.hasVideoToolboxH264
+      ? ['-hwaccel', 'videotoolbox']
+      : caps.hasNvenc && caps.hasCuda
+        ? ['-hwaccel', 'cuda']
+        : []
+    const runFfmpeg = (dec: string[], venc: string[]): Promise<void> =>
+      new Promise<void>((resolve, reject) => {
       execFile(
         ffmpeg,
         [
           '-y',
           '-hide_banner',
-          ...hwDecode,
+          ...dec,
           '-i',
           srcPath,
           '-vf',
@@ -65,7 +75,7 @@ export async function generateProxy(srcPath: string): Promise<string> {
           '-sc_threshold',
           '0',
           '-c:v',
-          ...vcodec,
+          ...venc,
           '-pix_fmt',
           'yuv420p',
           '-c:a',
@@ -83,7 +93,17 @@ export async function generateProxy(srcPath: string): Promise<string> {
         { maxBuffer: 1 << 24 },
         (err) => (err ? reject(err) : resolve())
       )
-    })
+      })
+    // Se l'accelerazione hardware non parte (driver occupato, GPU assente nonostante il
+    // probe, codec non supportato dalla scheda) si RIPROVA in software: meglio lenta che
+    // senza copia di lavoro, perché senza copia l'anteprima resta a scatti per sempre.
+    try {
+      await runFfmpeg(hwDecode, vcodec)
+    } catch (e) {
+      const wasAccelerated = hwDecode.length > 0 || vcodec[0] !== 'libx264'
+      if (!wasAccelerated) throw e
+      await runFfmpeg([], ['libx264', '-crf', '23', '-preset', 'veryfast'])
+    }
     // Publish atomically: the full file only ever appears at `out` once complete.
     renameSync(tmp, out)
     return out
