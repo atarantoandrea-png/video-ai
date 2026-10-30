@@ -111,6 +111,16 @@ function useKeyboardShortcuts(): void {
         st.shuttle('stop')
       } else if (!mod && e.key.toLowerCase() === 'j') {
         st.shuttle('back')
+      } else if (mod && e.key.toLowerCase() === 'b') {
+        e.preventDefault()
+        st.splitAtPlayhead() // ⌘B = dividi, come CapCut
+      } else if (!mod && e.key.toLowerCase() === 'q') {
+        st.trimToPlayhead('left') // CapCut: Q toglie dall'inizio della clip alla lineetta
+      } else if (!mod && e.key.toLowerCase() === 'w') {
+        st.trimToPlayhead('right') // CapCut: W toglie dalla lineetta alla fine
+      } else if (!mod && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+        e.preventDefault()
+        st.jumpToCut(e.key === 'ArrowUp' ? -1 : 1) // CapCut: ↑/↓ = taglio precedente/successivo
       } else if (!mod && e.key.toLowerCase() === 'b') {
         st.toggleBladeMode() // razor/blade tool on/off
       } else if (mod && e.key.toLowerCase() === 'z') {

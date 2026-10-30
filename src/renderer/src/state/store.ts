@@ -230,6 +230,10 @@ interface Actions {
   splitAtPlayhead: () => void
   moveClip: (clipId: string, newStart: number, newTrackId?: string) => void
   trimClip: (clipId: string, edge: 'start' | 'end', deltaSec: number) => void
+  /** CapCut Q/W: toglie la parte della clip prima (left) o dopo (right) la lineetta. */
+  trimToPlayhead: (side: 'left' | 'right') => void
+  /** CapCut ↑/↓: porta la lineetta al taglio precedente (-1) o successivo (+1). */
+  jumpToCut: (dir: -1 | 1) => void
   addTrack: (type: TrackType) => void
   /** Start a fresh empty timeline, keeping the imported media library. Undoable. */
   newProject: () => void
@@ -654,9 +658,10 @@ export const useEditor = create<EditorStore>()(
             sourceOut: dur,
             timelineStart: Math.max(0, startSec)
           })
-          // Land exactly at the drop point; push only the clips it overlaps (same magnetic
-          // rule as moving a clip), so a new section never drops on top of an existing one.
-          rippleInsertIntoTrack(track, clip, Math.max(0, startSec))
+          // Sulla principale si infila TRA le clip (come CapCut); altrove si posa al punto
+          // di rilascio spingendo solo le clip che tocca.
+          if (track.main) insertIntoMain(track, clip, mainInsertIndex(track.clips, Math.max(0, startSec), dur))
+          else rippleInsertIntoTrack(track, clip, Math.max(0, startSec))
           s.selectedClipId = clip.id
         })
       },
@@ -1157,6 +1162,43 @@ export const useEditor = create<EditorStore>()(
           }
           siblings.sort((a, b) => a.timelineStart - b.timelineStart)
         })
+      },
+
+      trimToPlayhead: (side) => {
+        const st = get()
+        const t = st.playhead
+        const tracks = st.project.timeline.tracks
+        const under = (id: string | null): Clip | null => {
+          if (!id) return null
+          const loc = locateClip(st.project, id)
+          return loc && t > loc.clip.timelineStart && t < loc.clip.timelineEnd ? loc.clip : null
+        }
+        const main = tracks.find((x) => x.type === 'video' && x.main)
+        const target =
+          under(st.selectedClipId) ?? main?.clips.find((c) => t > c.timelineStart && t < c.timelineEnd) ?? null
+        if (!target) return
+        if (side === 'left') {
+          const start = target.timelineStart
+          get().trimClip(target.id, 'start', t - start)
+          // sulla principale la clip resta al suo posto: la lineetta torna sul taglio
+          if (main?.clips.some((c) => c.id === target.id)) get().setPlayhead(start)
+        } else {
+          get().trimClip(target.id, 'end', t - target.timelineEnd)
+        }
+      },
+
+      jumpToCut: (dir) => {
+        const st = get()
+        const pts = new Set<number>([0])
+        for (const tr of st.project.timeline.tracks)
+          for (const c of tr.clips) {
+            pts.add(c.timelineStart)
+            pts.add(c.timelineEnd)
+          }
+        const sorted = [...pts].sort((a, b) => a - b)
+        const t = st.playhead
+        const to = dir > 0 ? sorted.find((p) => p > t + 1e-3) : [...sorted].reverse().find((p) => p < t - 1e-3)
+        if (to != null) get().setPlayhead(to)
       },
 
       updateTextClip: (clipId, recipe) => {

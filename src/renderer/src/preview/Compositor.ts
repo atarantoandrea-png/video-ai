@@ -286,6 +286,18 @@ export class Compositor {
   private canvas: HTMLCanvasElement | null = null
   private ctx: CanvasRenderingContext2D | null = null
   private media = new Map<string, MediaEl>()
+  /** Lettore di RISERVA per sorgente: si prepara in anticipo sul pezzo successivo quando
+   *  il montaggio salta in un altro punto dello stesso video, e al taglio prende il posto
+   *  di quello attivo. Prima c'era un solo lettore: al taglio doveva cercare il punto
+   *  nuovo e l'immagine si bloccava (il «freeze al confine clip»). */
+  private spare = new Map<string, MediaEl>()
+  /** Dati del progetto ricalcolati solo quando il progetto cambia (non a ogni fotogramma). */
+  private cache: {
+    project: Project
+    srcById: Map<string, Source>
+    videoTracks: { ti: number; clips: MediaClip[] }[]
+  } | null = null
+  private lastEvict = 0
   private previewW = 1
   private previewH = 1
   private raf = 0
@@ -421,25 +433,34 @@ export class Compositor {
     // is derived from the output canvas in draw(). Kept for API compatibility.
   }
 
+  /** Libera un lettore: elemento video e nodi audio. */
+  private disposeMedia(existing: MediaEl): void {
+    if (!existing.isVideo) return
+    const v = existing.el as HTMLVideoElement
+    v.pause()
+    v.removeAttribute('src')
+    v.load()
+    v.remove()
+    // Release the old Web Audio nodes too, or they pile up in the single
+    // AudioContext on every proxy swap / re-import (slow leak that degrades audio).
+    try {
+      existing.pitch?.disconnect()
+      existing.gain?.disconnect()
+      existing.srcNode?.disconnect()
+    } catch {
+      /* nodes already gone */
+    }
+  }
+
   private ensureMedia(src: Source): MediaEl {
     const url = mediaUrl(src.proxyPath ?? src.path)
     const existing = this.media.get(src.id)
     if (existing && existing.url === url) return existing
-    if (existing && existing.isVideo) {
-      const v = existing.el as HTMLVideoElement
-      v.pause()
-      v.removeAttribute('src')
-      v.load()
-      v.remove()
-      // Release the old Web Audio nodes too, or they pile up in the single
-      // AudioContext on every proxy swap / re-import (slow leak that degrades audio).
-      try {
-        existing.pitch?.disconnect()
-        existing.gain?.disconnect()
-        existing.srcNode?.disconnect()
-      } catch {
-        /* nodes already gone */
-      }
+    if (existing) this.disposeMedia(existing)
+    const oldSpare = this.spare.get(src.id)
+    if (oldSpare) {
+      this.disposeMedia(oldSpare)
+      this.spare.delete(src.id)
     }
     if (src.kind === 'image') {
       const img = new Image()
@@ -449,6 +470,13 @@ export class Compositor {
       this.media.set(src.id, media)
       return media
     }
+    const media = this.createVideoMedia(url)
+    this.media.set(src.id, media)
+    return media
+  }
+
+  /** Crea un lettore video (elemento + catena audio). Usato per l'attivo e la riserva. */
+  private createVideoMedia(url: string): MediaEl {
     // No crossOrigin: Canvas2D only displays (no pixel readback), so a tainted
     // canvas is fine, and it avoids CORS checks on the media:// range responses.
     const video = document.createElement('video')
@@ -484,8 +512,94 @@ export class Compositor {
       /* Web Audio unavailable — fall back to element volume (capped at 100%). */
     }
     video.addEventListener('loadeddata', () => (media.ready = true), { once: true })
-    this.media.set(src.id, media)
     return media
+  }
+
+  /** Prepara la riserva di `src` ferma sul punto `at` della sorgente, in silenzio. */
+  private prerollSpare(src: Source, at: number): void {
+    const active = this.ensureMedia(src)
+    if (!active.isVideo) return
+    let sp = this.spare.get(src.id)
+    if (sp && sp.url !== active.url) {
+      this.disposeMedia(sp)
+      sp = undefined
+    }
+    if (!sp) {
+      sp = this.createVideoMedia(active.url)
+      this.spare.set(src.id, sp)
+    }
+    const v = sp.el as HTMLVideoElement
+    if (sp.gain) sp.gain.gain.value = 0
+    else v.volume = 0
+    if (!v.paused) v.pause()
+    if (!v.seeking && Math.abs(v.currentTime - at) > 0.04) v.currentTime = at
+  }
+
+  /** Al taglio: se il lettore attivo è lontano dal punto voluto ma la riserva è già
+   *  lì (decodificata), le due si scambiano — niente ricerca, niente blocco. */
+  private swapToSpareIfReady(src: Source, m: MediaEl, desired: number): MediaEl {
+    const sp = this.spare.get(src.id)
+    if (!sp || sp.url !== m.url || !m.isVideo) return m
+    const cur = m.el as HTMLVideoElement
+    const nv = sp.el as HTMLVideoElement
+    if (Math.abs(cur.currentTime - desired) <= DRIFT_TOLERANCE) return m
+    if (nv.seeking || nv.readyState < 2 || Math.abs(nv.currentTime - desired) > 0.4) return m
+    this.media.set(src.id, sp)
+    this.spare.set(src.id, m)
+    if (m.gain) m.gain.gain.value = 0
+    cur.pause()
+    return sp
+  }
+
+  /** Ricalcola (solo se il progetto è cambiato) sorgenti per id e clip video ordinate. */
+  private projectCache(project: Project): NonNullable<Compositor['cache']> {
+    if (this.cache && this.cache.project === project) return this.cache
+    const srcById = new Map(project.sources.map((x) => [x.id, x] as const))
+    const videoTracks: { ti: number; clips: MediaClip[] }[] = []
+    project.timeline.tracks.forEach((track, ti) => {
+      if (track.type !== 'video') return
+      videoTracks.push({ ti, clips: track.clips.filter(isMediaClip).sort((a, b) => a.timelineStart - b.timelineStart) })
+    })
+    this.cache = { project, srcById, videoTracks }
+    return this.cache
+  }
+
+  /** In riproduzione: se entro 1,5 s c'è un taglio verso un punto lontano della stessa
+   *  sorgente, prepara la riserva su quel punto. */
+  private lookAhead(project: Project, playhead: number): void {
+    const c = this.projectCache(project)
+    const LOOKAHEAD = 1.5
+    for (const { ti, clips } of c.videoTracks) {
+      if (project.timeline.tracks[ti]?.hidden) continue
+      for (let i = 0; i < clips.length; i++) {
+        const cur = clips[i]
+        if (playhead < cur.timelineStart || playhead >= cur.timelineEnd) continue
+        const next = clips[i + 1]
+        if (!next || next.sourceId !== cur.sourceId || next.reverse) break
+        if (next.timelineStart - cur.timelineEnd > 0.05 || next.timelineStart - playhead > LOOKAHEAD) break
+        const jump = Math.abs(next.sourceIn - (cur.reverse ? cur.sourceIn : cur.sourceOut))
+        if (jump <= DRIFT_TOLERANCE) break
+        const src = c.srcById.get(next.sourceId)
+        if (src && src.hasVideo && src.kind === 'video') this.prerollSpare(src, next.sourceIn)
+        break
+      }
+    }
+  }
+
+  /** Libera i lettori delle sorgenti che non sono più nel progetto (la mappa cresceva e
+   *  basta: ogni video importato e poi tolto restava in memoria a decodificare). */
+  private evictUnused(project: Project): void {
+    const now = performance.now()
+    if (now - this.lastEvict < 2000) return
+    this.lastEvict = now
+    const ids = this.projectCache(project).srcById
+    for (const map of [this.media, this.spare]) {
+      for (const [sid, m] of map) {
+        if (ids.has(sid)) continue
+        this.disposeMedia(m)
+        map.delete(sid)
+      }
+    }
   }
 
   private draw(): void {
@@ -539,18 +653,22 @@ export class Compositor {
     // once per source after the loops, instead of toggling the live audio graph once
     // per clip every frame (which thrashed the graph and dropped the audio).
     const disguise = new Map<string, boolean>()
+    const pc = this.projectCache(project)
+    if (!this.exporting) {
+      this.evictUnused(project)
+      if (isPlaying) this.lookAhead(project, playhead)
+    }
     const videoClips: { clip: MediaClip; src: Source; ti: number }[] = []
-    project.timeline.tracks.forEach((track, ti) => {
-      if (track.type !== 'video' || track.hidden) return
-      for (const clip of track.clips) {
-        if (!isMediaClip(clip)) continue
+    for (const { ti, clips } of pc.videoTracks) {
+      if (project.timeline.tracks[ti]?.hidden) continue
+      for (const clip of clips) {
         if (playhead < clip.timelineStart || playhead >= clip.timelineEnd) continue
-        const src = project.sources.find((x) => x.id === clip.sourceId)
+        const src = pc.srcById.get(clip.sourceId)
         if (!src || !src.hasVideo) continue
         if (clip.voiceDisguise) disguise.set(src.id, true)
         videoClips.push({ clip, src, ti })
       }
-    })
+    }
     // Higher in the track list (lower index) = drawn LAST = in FRONT. So sort
     // descending by track index: the bottom track paints first (background) and
     // the top track paints on top.
@@ -559,9 +677,7 @@ export class Compositor {
     // The OUTGOING clip exits over its last D/2, the INCOMING one enters over its
     // first D/2. `reveal` is 0 (hidden) → 1 (fully shown). No clip overlap.
     const reveal = new Map<string, { preset: TransitionPreset; r: number }>()
-    for (const track of project.timeline.tracks) {
-      if (track.type !== 'video') continue
-      const media = track.clips.filter(isMediaClip).sort((a, b) => a.timelineStart - b.timelineStart)
+    for (const { clips: media } of pc.videoTracks) {
       for (let i = 0; i < media.length; i++) {
         const c = media[i]
         const prevT = i > 0 ? media[i - 1].transitionOut : null
@@ -764,7 +880,11 @@ export class Compositor {
     s: number,
     revealAlpha = 1
   ): void {
-    const m = this.ensureMedia(src)
+    let m = this.ensureMedia(src)
+    if (isPlaying && m.isVideo && !clip.reverse && !this.exporting) {
+      const desiredNow = Math.max(0, clip.sourceIn + rampedInto(clip, playhead))
+      m = this.swapToSpareIfReady(src, m, desiredNow)
+    }
     const vid = m.isVideo ? (m.el as HTMLVideoElement) : null
     // Use the loaded element's intrinsic size, NOT src.width/height: when a proxy
     // is loaded its pixel dims (e.g. 304x540) differ from the original (1080x1920),
@@ -1201,6 +1321,9 @@ export class Compositor {
       }
     }
     this.media.clear()
+    for (const [, m] of this.spare) this.disposeMedia(m)
+    this.spare.clear()
+    this.cache = null
     this.maskCanvas = null
     if (this.canvas && this.host && this.canvas.parentElement === this.host) {
       this.host.removeChild(this.canvas)
