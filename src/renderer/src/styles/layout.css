@@ -1771,3 +1771,165 @@ input[type='range']:hover::-webkit-slider-thumb {
   opacity: 0.8;
   margin: 8px 0 0;
 }
+
+/* ==== Timeline stile CapCut (v2.1) ==== */
+.clip {
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+/* clip selezionata: cornice BIANCA con le maniglie bianche ai lati, come CapCut */
+.clip.selected {
+  border-color: #fff;
+  box-shadow: inset 0 0 0 1px #fff, 0 0 0 1px #fff;
+}
+.clip-handle {
+  top: 0;
+  width: 10px;
+  z-index: 2;
+  background: transparent;
+  transition: background 0.1s;
+}
+.clip-handle::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 14px;
+  margin: -7px 0 0 -1px;
+  border-radius: 1px;
+  background: rgba(0, 0, 0, 0.55);
+  opacity: 0;
+}
+.clip:hover .clip-handle {
+  background: rgba(255, 255, 255, 0.35);
+}
+.clip.selected .clip-handle {
+  background: #fff;
+}
+.clip.selected .clip-handle::after {
+  opacity: 1;
+}
+.clip.selected .clip-handle--l {
+  border-radius: 4px 0 0 4px;
+}
+.clip.selected .clip-handle--r {
+  border-radius: 0 4px 4px 0;
+}
+.clip.selected .clip-label {
+  margin-left: 10px;
+}
+/* le vicine sulla traccia principale scorrono morbide mentre trascini */
+.clip--shifting {
+  transition: transform 0.14s ease-out;
+}
+.clip.dragging {
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55), 0 0 0 2px #fff;
+}
+/* riga di aggancio */
+.snap-guide {
+  display: none;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  margin-left: -0.5px;
+  background: #ffe066;
+  box-shadow: 0 0 4px rgba(255, 224, 102, 0.8);
+  z-index: 25;
+  pointer-events: none;
+}
+/* dove si infila la clip sulla traccia principale */
+.insert-mark {
+  display: none;
+  position: absolute;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+  z-index: 26;
+  pointer-events: none;
+}
+.trim-badge {
+  position: absolute;
+  top: 4px;
+  left: 14px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  z-index: 5;
+  pointer-events: none;
+}
+/* traccia principale */
+.track--main {
+  background: rgba(255, 255, 255, 0.025);
+}
+.track-main-tag {
+  display: inline-block;
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 8.5px;
+  font-weight: 600;
+}
+/* lineetta di riproduzione BIANCA con il cappuccio, come CapCut */
+.playhead {
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
+  z-index: 27;
+}
+.playhead-grip {
+  top: 0;
+  left: -6px;
+  width: 14px;
+  height: 16px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
+  border-radius: 3px 3px 0 0;
+}
+.zoom-slider {
+  width: 110px;
+  accent-color: #fff;
+  cursor: pointer;
+}
+/* i cursori della barra della timeline hanno una larghezza fissa (la regola generale
+   input[type='range'] { width:100% } li stirava su tutta la barra) */
+.timeline-toolbar input.row-zoom {
+  flex: 0 0 76px;
+  width: 76px;
+}
+.timeline-toolbar input.zoom-slider {
+  flex: 0 0 120px;
+  width: 120px;
+}
+.timeline-toolbar input.zoom-slider::-webkit-slider-thumb {
+  background: #fff;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
+}
+/* transizioni come CapCut: il «+» è piccolo in ALTO sulla giunzione e la zona della
+   transizione è cliccabile solo sull'icona, così i bordi per il taglio restano liberi */
+.trans-add {
+  top: 6px;
+  width: 16px;
+  height: 16px;
+  font-size: 12px;
+  transform: translate(-50%, 0);
+}
+.trans-add:hover {
+  transform: translate(-50%, 0) scale(1.2);
+}
+.trans-region {
+  pointer-events: none;
+}
+.trans-region .trans-icon {
+  pointer-events: auto;
+  cursor: pointer;
+}

@@ -30,6 +30,11 @@ import { resolveClipLayout } from '@shared/geometry'
 import {
   placeWithRipple as rippleInsertIntoTrack,
   rippleClose as rippleCloseTrack,
+  ensureMainTrack,
+  packTrack,
+  insertIntoMain,
+  mainInsertIndex,
+  followMain,
   resolveTrim
 } from '@shared/timelineOps'
 import { normalizeRamp, SPEED_RAMP_PRESETS, type SpeedRampPreset } from '@shared/speedRamp'
@@ -352,10 +357,33 @@ function insertTrack(project: Project, type: TrackType): Track {
   } else if (type === 'text') {
     project.timeline.tracks.unshift(track)
   } else {
-    const lastVideo = project.timeline.tracks.reduce((acc, t, i) => (t.type === 'video' ? i : acc), -1)
-    project.timeline.tracks.splice(lastVideo + 1, 0, track)
+    // Come CapCut: una nuova traccia video è una SOVRAPPOSIZIONE e va sopra (davanti) a
+    // tutte le tracce video; la principale resta in fondo.
+    const firstVideo = project.timeline.tracks.findIndex((t) => t.type === 'video')
+    const firstAudio = project.timeline.tracks.findIndex((t) => t.type === 'audio')
+    const at = firstVideo >= 0 ? firstVideo : firstAudio >= 0 ? firstAudio : project.timeline.tracks.length
+    project.timeline.tracks.splice(at, 0, track)
   }
   return track
+}
+
+/** Dopo ogni modifica: c'è sempre una traccia principale e le sue clip sono attaccate;
+ *  quello che sta sopra le sue clip le segue (collegamento, come CapCut). */
+function keepMainPacked(project: Project, before?: Track[]): void {
+  const main = ensureMainTrack(project.timeline.tracks)
+  if (!main) return
+  packTrack(main)
+  if (before) followMain(before, project.timeline.tracks)
+}
+
+/** La traccia principale (la crea se il progetto non ha tracce video). */
+export function mainVideoTrack(project: Project): Track {
+  const main = ensureMainTrack(project.timeline.tracks)
+  if (main) return main
+  const t = { ...createTrack('video', 'Video 1'), main: true }
+  const firstAudio = project.timeline.tracks.findIndex((x) => x.type === 'audio')
+  project.timeline.tracks.splice(firstAudio >= 0 ? firstAudio : project.timeline.tracks.length, 0, t)
+  return t
 }
 
 /**
@@ -401,9 +429,11 @@ export const useEditor = create<EditorStore>()(
     const commit = (mutator: (s: State) => void): void => {
       // During an AI build, skip per-action history so the entire build is a single
       // undo (beginAiBuild already pushed one snapshot). Behaviour is unchanged otherwise.
+      const before = get().project.timeline.tracks // immutabile: serve al collegamento
       if (get().aiBuilding) {
         set((s) => {
           mutator(s as unknown as State)
+          keepMainPacked(s.project, before)
           s.project.modifiedAt = new Date().toISOString()
         })
         return
@@ -414,6 +444,7 @@ export const useEditor = create<EditorStore>()(
         if (s.past.length > HISTORY_LIMIT) s.past.shift()
         s.future = []
         mutator(s as unknown as State)
+        keepMainPacked(s.project, before)
         s.project.modifiedAt = new Date().toISOString()
       })
     }
@@ -589,7 +620,7 @@ export const useEditor = create<EditorStore>()(
         if (!src) return
         commit((s) => {
           const wantType = src.kind === 'audio' ? 'audio' : 'video'
-          let track = s.project.timeline.tracks.find((t) => t.type === wantType)
+          let track = wantType === 'video' ? mainVideoTrack(s.project) : s.project.timeline.tracks.find((t) => t.type === wantType)
           if (!track) {
             track = createTrack(wantType)
             s.project.timeline.tracks.push(track)
@@ -1073,13 +1104,26 @@ export const useEditor = create<EditorStore>()(
               ? s.project.timeline.tracks.find((t) => t.id === newTrackId)!
               : srcTrack
           if (wantTrack.id !== srcTrack.id) rippleCloseTrack(srcTrack, oldStart, dur)
-          rippleInsertIntoTrack(wantTrack, c, start)
+          // Traccia principale: la clip si infila TRA le altre (decide il suo centro) e
+          // tutto resta attaccato; sulle altre tracce si posa dove la lasci.
+          if (wantTrack.main) insertIntoMain(wantTrack, c, mainInsertIndex(wantTrack.clips, start, dur))
+          else rippleInsertIntoTrack(wantTrack, c, start)
         })
       },
 
       trimClip: (clipId, edge, deltaSec) => {
         commit((s) => {
           const loc = locateClip(s.project, clipId)
+          if (loc && loc.clip.kind === 'text') {
+            // Testi: si allunga/accorcia il tratto, senza sovrapporsi al testo prima.
+            const t = loc.clip
+            const prevEndT = loc.track.clips
+              .filter((x) => x.id !== t.id && x.timelineStart < t.timelineStart)
+              .reduce((m, x) => Math.max(m, x.timelineEnd), 0)
+            if (edge === 'start') t.timelineStart = Math.min(t.timelineEnd - 0.05, Math.max(prevEndT, t.timelineStart + deltaSec))
+            else t.timelineEnd = Math.max(t.timelineStart + 0.05, t.timelineEnd + deltaSec)
+            return
+          }
           if (!loc || !isMediaClip(loc.clip)) return
           const c = loc.clip
           const siblings = loc.track.clips
@@ -1087,9 +1131,13 @@ export const useEditor = create<EditorStore>()(
           // Real footage (video/audio) can't be trimmed past its length; images and other
           // synthetic stills can be any length, so they get no source-duration bound.
           const srcDur = src && src.kind !== 'image' ? src.durationSec : Infinity
-          const prevEnd = siblings
-            .filter((x) => x.id !== c.id && x.timelineStart < c.timelineStart)
-            .reduce((m, x) => Math.max(m, x.timelineEnd), 0)
+          // Sulla principale l'inizio può allargarsi: le clip dopo scorrono (le ricompatta
+          // keepMainPacked), quindi la clip prima non fa da limite.
+          const prevEnd = loc.track.main
+            ? -Infinity
+            : siblings
+                .filter((x) => x.id !== c.id && x.timelineStart < c.timelineStart)
+                .reduce((m, x) => Math.max(m, x.timelineEnd), 0)
           const oldEnd = c.timelineEnd
           const r = resolveTrim(c, edge, deltaSec, { prevEnd, srcDur })
           c.timelineStart = r.timelineStart
@@ -1337,7 +1385,15 @@ export const useEditor = create<EditorStore>()(
           loc.clip.crop = { x: 0, y: 0, w: 0.5, h: 1 }
           loc.clip.transform = { ...loc.clip.transform, x: 0, y: 0, w: 1, h: 0.5, fit: 'cover' }
 
-          let overlay = s.project.timeline.tracks.find((t) => t.type === 'video' && t.id !== loc.track.id)
+          // Il riquadro di sotto va su una sovrapposizione LIBERA in quel tratto (mai sulla
+          // principale, mai sopra un'altra clip): di solito è sempre la stessa traccia.
+          let overlay = s.project.timeline.tracks.find(
+            (t) =>
+              t.type === 'video' &&
+              t.id !== loc.track.id &&
+              !t.main &&
+              !t.clips.some((c) => c.timelineStart < orig.timelineEnd - 0.0015 && c.timelineEnd > orig.timelineStart + 0.0015)
+          )
           if (!overlay) overlay = insertTrack(s.project, 'video')
 
           const bottom: MediaClip = {
@@ -1359,9 +1415,18 @@ export const useEditor = create<EditorStore>()(
         commit((s) => {
           const loc = locateClip(s.project, clipId)
           if (!loc || !isMediaClip(loc.clip)) return
-          // Put the blur on a NEW track ABOVE the source (lower index = in front).
-          const overlay = createTrack('video')
-          s.project.timeline.tracks.splice(loc.trackIndex, 0, overlay)
+          // La sfocatura va su una traccia DAVANTI alla clip (indice più basso): ne riuso una
+          // libera in quel tratto, e ne creo una nuova solo se sono tutte occupate. Prima
+          // ne creava sempre una nuova, e i piani si spargevano su tante tracce.
+          const free = (t: Track): boolean =>
+            t.type === 'video' &&
+            !t.main &&
+            !t.clips.some((c) => c.timelineStart < orig.timelineEnd - 0.0015 && c.timelineEnd > orig.timelineStart + 0.0015)
+          let overlay = s.project.timeline.tracks.slice(0, loc.trackIndex).reverse().find(free)
+          if (!overlay) {
+            overlay = createTrack('video')
+            s.project.timeline.tracks.splice(loc.trackIndex, 0, overlay)
+          }
           const dup: MediaClip = {
             ...orig,
             id: genId('clp'),

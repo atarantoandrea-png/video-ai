@@ -1,12 +1,31 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useEditor } from '../state/store'
 
 /** La lineetta del playhead, ISOLATA: si aggiorna 60 volte al secondo durante la
  *  riproduzione, quindi deve essere l'unica cosa che si ri-renderizza. Tenerla dentro
  *  <Timeline/> faceva ridisegnare tutta la timeline (tracce, clip, forme d'onda) a ogni
  *  fotogramma: era la causa principale degli scatti. */
-function PlayheadLine({ pxPerSec, onGrab }: { pxPerSec: number; onGrab: (clientX: number) => void }): JSX.Element {
+function PlayheadLine({
+  pxPerSec,
+  onGrab,
+  scrollRef
+}: {
+  pxPerSec: number
+  onGrab: (clientX: number) => void
+  scrollRef: React.RefObject<HTMLDivElement>
+}): JSX.Element {
   const playhead = useEditor((s) => s.playhead)
+  const isPlaying = useEditor((s) => s.isPlaying)
+  // Come CapCut: in riproduzione la timeline va avanti da sola quando la lineetta
+  // arriva al bordo destro (salta di una pagina, così non scorre a ogni fotogramma).
+  useEffect(() => {
+    if (!isPlaying) return
+    const el = scrollRef.current
+    if (!el) return
+    const x = playhead * pxPerSec
+    const w = el.clientWidth
+    if (x > el.scrollLeft + w - 30 || x < el.scrollLeft) el.scrollLeft = Math.max(0, x - w * 0.1)
+  }, [playhead, isPlaying, pxPerSec, scrollRef])
   return (
     <div className="playhead" style={{ left: playhead * pxPerSec }}>
       <div
@@ -20,6 +39,7 @@ function PlayheadLine({ pxPerSec, onGrab }: { pxPerSec: number; onGrab: (clientX
   )
 }
 import { timelineDuration, type Clip, type Project, type Track, type TransitionPreset } from '@shared/projectSchema'
+import { previewMainLayout, resolveTrim } from '@shared/timelineOps'
 import { mediaUrl } from '@shared/media'
 import { formatTick } from '../util/format'
 import { ContextMenu, type MenuItem } from './ContextMenu'
@@ -69,7 +89,12 @@ function snapPoints(project: Project, playhead: number, excludeClipId: string): 
 }
 
 function snap(value: number, points: number[], pxPerSec: number, thresholdPx = 11): number {
-  let best = value
+  return snapHit(value, points, pxPerSec, thresholdPx) ?? value
+}
+
+/** Il punto di aggancio vicino a `value` (entro `thresholdPx`), o null se non ce n'è. */
+function snapHit(value: number, points: number[], pxPerSec: number, thresholdPx = 11): number | null {
+  let best: number | null = null
   let bestDist = thresholdPx / pxPerSec
   for (const p of points) {
     const d = Math.abs(p - value)
@@ -79,6 +104,39 @@ function snap(value: number, points: number[], pxPerSec: number, thresholdPx = 1
     }
   }
   return best
+}
+
+/** Riga di aggancio (come CapCut): compare dove la clip si attacca. Si comanda dal DOM
+ *  durante il trascinamento, senza far ri-renderizzare la timeline. */
+function showSnapGuide(sec: number | null, pxPerSec: number): void {
+  const g = document.querySelector('.snap-guide') as HTMLElement | null
+  if (!g) return
+  if (sec == null) g.style.display = 'none'
+  else {
+    g.style.display = 'block'
+    g.style.left = `${sec * pxPerSec}px`
+  }
+}
+
+/** Fumetto con la durata mentre si accorcia/allunga una clip. */
+function showTrimBadge(el: HTMLElement, text: string | null): void {
+  let b = el.querySelector('.trim-badge') as HTMLElement | null
+  if (text == null) {
+    b?.remove()
+    return
+  }
+  if (!b) {
+    b = document.createElement('div')
+    b.className = 'trim-badge'
+    el.appendChild(b)
+  }
+  b.textContent = text
+}
+
+const fmtDur = (sec: number): string => {
+  const m = Math.floor(sec / 60)
+  const s = sec - m * 60
+  return m > 0 ? `${m}:${s.toFixed(1).padStart(4, '0')}` : `${s.toFixed(1)}s`
 }
 
 /** Ids of clips whose timeline box intersects a marquee rectangle (timeline-inner px). */
@@ -232,24 +290,64 @@ export function Timeline(): JSX.Element {
     syncView()
   }, [tracks, contentWidth])
 
+  // Zoom FLUIDO: il punto sotto il cursore (o la lineetta, per bottoni e cursore dello
+  // zoom) resta fermo. Lo scroll si corregge in useLayoutEffect, cioè nello STESSO
+  // fotogramma del nuovo zoom: prima si correggeva al fotogramma dopo e la timeline
+  // faceva un piccolo salto a ogni scatto di zoom.
+  const zoomAnchor = useRef<{ time: number; offset: number } | null>(null)
+  const pinchRef = useRef<{ time: number; offset: number; at: number } | null>(null)
+  const zoomTo = (newPx: number, clientX?: number): void => {
+    const el = scrollRef.current
+    const st = useEditor.getState()
+    const cur = st.pxPerSec
+    const px = Math.max(0.5, Math.min(2000, newPx))
+    if (el) {
+      const rect = el.getBoundingClientRect()
+      let offset: number
+      if (clientX != null) offset = clientX - rect.left
+      else {
+        // lineetta se è visibile, altrimenti il centro della finestra
+        const phX = st.playhead * cur - el.scrollLeft
+        offset = phX >= 0 && phX <= el.clientWidth ? phX : el.clientWidth / 2
+      }
+      // Durante un pizzico continuo il tempo sotto il cursore resta QUELLO dell'inizio del
+      // gesto: ricalcolarlo a ogni scatto accumulava gli arrotondamenti dello scroll.
+      const g = pinchRef.current
+      const now = performance.now()
+      const time =
+        clientX != null && g && now - g.at < 250 && Math.abs(g.offset - offset) < 3 ? g.time : (offset + el.scrollLeft) / cur
+      if (clientX != null) pinchRef.current = { time, offset, at: now }
+      zoomAnchor.current = { time, offset }
+    }
+    st.setZoom(px)
+  }
+  const prevPx = useRef(pxPerSec)
+  useLayoutEffect(() => {
+    const el = scrollRef.current
+    const old = prevPx.current
+    prevPx.current = pxPerSec
+    if (!el || old === pxPerSec) return
+    let a = zoomAnchor.current
+    zoomAnchor.current = null
+    if (!a) {
+      // Zoom da tastiera (⌘ + / ⌘ −) o da altrove: resta ferma la lineetta, se si vede.
+      const ph = useEditor.getState().playhead
+      const phX = ph * old - el.scrollLeft
+      a = phX >= 0 && phX <= el.clientWidth ? { time: ph, offset: phX } : { time: (el.scrollLeft + el.clientWidth / 2) / old, offset: el.clientWidth / 2 }
+    }
+    el.scrollLeft = Math.max(0, a.time * pxPerSec - a.offset)
+  }, [pxPerSec])
+
   // Trackpad pinch / ctrl+wheel zoom, anchored at the cursor. Native non-passive
   // listener so we can preventDefault (otherwise the page would zoom).
   useEffect(() => {
     const el = scrollRef.current
     if (!el) return
     const handler = (e: WheelEvent): void => {
-      if (!e.ctrlKey) return
+      if (!(e.ctrlKey || e.metaKey)) return
       e.preventDefault()
-      const rect = el.getBoundingClientRect()
-      const offsetInView = e.clientX - rect.left
       const cur = useEditor.getState().pxPerSec
-      const timeAtCursor = (offsetInView + el.scrollLeft) / cur
-      const factor = Math.exp(-e.deltaY * 0.0025)
-      const newPx = Math.max(4, Math.min(2000, cur * factor))
-      useEditor.getState().setZoom(newPx)
-      requestAnimationFrame(() => {
-        el.scrollLeft = Math.max(0, timeAtCursor * newPx - offsetInView)
-      })
+      zoomTo(cur * Math.exp(-Math.max(-50, Math.min(50, e.deltaY)) * 0.006), e.clientX)
     }
     el.addEventListener('wheel', handler, { passive: false })
     return () => el.removeEventListener('wheel', handler)
@@ -325,16 +423,28 @@ export function Timeline(): JSX.Element {
           title="Adatta tutta la timeline alla finestra"
           onClick={() => {
             const w = scrollRef.current?.clientWidth ?? 1000
-            if (duration > 0) setZoom((w - 40) / duration)
+            if (duration > 0) {
+              zoomAnchor.current = { time: 0, offset: 0 }
+              setZoom((w - 40) / duration)
+            }
           }}
         >
           ⤢
         </button>
-        <span className="timecode">{pxPerSec < 1 ? pxPerSec.toFixed(2) : Math.round(pxPerSec)} px/s</span>
-        <button className="iconbtn" title="Riduci zoom" onClick={() => setZoom(pxPerSec / 1.3)}>
+        <button className="iconbtn" title="Riduci zoom (⌘ −)" onClick={() => zoomTo(pxPerSec / 1.4)}>
           −
         </button>
-        <button className="iconbtn" title="Aumenta zoom" onClick={() => setZoom(pxPerSec * 1.3)}>
+        <input
+          className="zoom-slider"
+          type="range"
+          min={Math.log(0.5)}
+          max={Math.log(600)}
+          step={0.01}
+          value={Math.log(Math.max(0.5, Math.min(600, pxPerSec)))}
+          title="Zoom della timeline"
+          onChange={(e) => zoomTo(Math.exp(parseFloat(e.target.value)))}
+        />
+        <button className="iconbtn" title="Aumenta zoom (⌘ +)" onClick={() => zoomTo(pxPerSec * 1.4)}>
           ＋
         </button>
         <button className="iconbtn" title="Scorciatoie da tastiera (?)" onClick={() => toggleShortcuts()}>
@@ -441,7 +551,9 @@ export function Timeline(): JSX.Element {
                 onTransition={handleTransition}
               />
             ))}
-            <PlayheadLine pxPerSec={pxPerSec} onGrab={beginScrub} />
+            <div className="snap-guide" />
+            <div className="insert-mark" />
+            <PlayheadLine pxPerSec={pxPerSec} onGrab={beginScrub} scrollRef={scrollRef} />
             {marquee && (
               <div
                 style={{
@@ -509,7 +621,13 @@ function TrackHeader({
           ▾
         </button>
       </div>
-      <span className="track-name">{track.name}</span>
+      {track.main ? (
+        <span className="track-name" title={`${track.name} — traccia principale: le clip restano sempre attaccate, come in CapCut`}>
+          <span className="track-main-tag">Principale</span>
+        </span>
+      ) : (
+        <span className="track-name">{track.name}</span>
+      )}
       <div className="track-actions">
         {track.type !== 'text' && (
           <button
@@ -640,7 +758,7 @@ const TrackLane = memo(function TrackLane({
 }): JSX.Element {
   return (
     <div
-      className={`track ${track.type === 'audio' ? 'track--audio' : track.type === 'text' ? 'track--text' : ''}`}
+      className={`track ${track.type === 'audio' ? 'track--audio' : track.type === 'text' ? 'track--text' : ''} ${track.main ? 'track--main' : ''}`}
       style={{ height: trackHeight(track.type, scale) }}
       data-track-id={track.id}
       data-track-type={track.type}
@@ -775,6 +893,64 @@ const ClipBlock = memo(function ClipBlock({
     let finalTrackId = clip.trackId
     let moved = false
     let dropEl: HTMLElement | null = null // highlighted destination track
+    // Traccia principale (magnetica): mentre trascini, le sue clip scorrono dal vivo per
+    // farti posto (o per chiudere il buco se porti la clip fuori), come in CapCut.
+    const mainTrack = store.project.timeline.tracks.find((t) => t.type === 'video' && t.main) ?? null
+    const mainEls = new Map<string, HTMLElement>()
+    // Collegamento: le clip sopra un pezzo della principale lo seguono anche dal vivo.
+    const linked: { node: HTMLElement; anchor: string }[] = []
+    if (mainTrack && !multi && track.type === 'video') {
+      for (const c of mainTrack.clips) {
+        if (c.id === clip.id) continue
+        const node = document.querySelector(`[data-clip-id="${c.id}"]`) as HTMLElement | null
+        if (node) {
+          node.classList.add('clip--shifting')
+          mainEls.set(c.id, node)
+        }
+      }
+      for (const t of store.project.timeline.tracks) {
+        if (t.id === mainTrack.id) continue
+        for (const c of t.clips) {
+          if (c.id === clip.id) continue
+          const m = mainTrack.clips.find((x) => c.timelineStart >= x.timelineStart - 0.0015 && c.timelineStart < x.timelineEnd - 0.0015)
+          if (!m || m.id === clip.id) continue
+          const node = document.querySelector(`[data-clip-id="${c.id}"]`) as HTMLElement | null
+          if (node) {
+            node.classList.add('clip--shifting')
+            linked.push({ node, anchor: m.id })
+          }
+        }
+      }
+    }
+    const shiftMain = (overMain: boolean, dragStart: number): number | null => {
+      if (!mainTrack || !mainEls.size) return null
+      const base = mainTrack.clips.filter((c) => c.id !== clip.id)
+      let starts: Map<string, number>
+      let dragAt: number | null = null
+      if (overMain) {
+        const lay = previewMainLayout([...base, { ...clip, timelineStart: dragStart, timelineEnd: dragStart + dur }], clip.id, dragStart, dur)
+        starts = lay.starts
+        dragAt = lay.dragAt
+      } else {
+        // fuori dalla principale: le altre si riattaccano chiudendo il buco
+        starts = new Map()
+        let cur = 0
+        for (const c of [...base].sort((a, b) => a.timelineStart - b.timelineStart)) {
+          starts.set(c.id, cur)
+          cur += c.timelineEnd - c.timelineStart
+        }
+      }
+      const shiftOf = new Map<string, string>()
+      for (const c of base) {
+        const node = mainEls.get(c.id)
+        const to = starts.get(c.id)
+        const tr = to != null ? `translateX(${(to - c.timelineStart) * pxPerSec}px)` : ''
+        shiftOf.set(c.id, tr)
+        if (node) node.style.transform = tr
+      }
+      for (const l of linked) l.node.style.transform = shiftOf.get(l.anchor) ?? ''
+      return dragAt
+    }
     // Drag the whole selection together when multi-selected, else just this clip.
     const moveEls = multi
       ? (sel.map((id) => document.querySelector(`[data-clip-id="${id}"]`)).filter(Boolean) as HTMLElement[])
@@ -789,14 +965,8 @@ const ClipBlock = memo(function ClipBlock({
       const dx = ev.clientX - startX
       const dy = ev.clientY - startY
       if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true
+      if (!moved) return
       let ns = Math.max(0, origStart + dx / pxPerSec)
-      ns = snap(ns, points, pxPerSec)
-      ns = snap(ns + dur, points, pxPerSec) - dur // also snap the end edge
-      finalStart = Math.max(0, ns)
-      const tx = (finalStart - origStart) * pxPerSec
-      // Single clip follows the cursor in BOTH axes (so you can drag it onto another
-      // track and SEE it move there); a multi-selection only slides horizontally.
-      for (const m of moveEls) m.style.transform = multi ? `translateX(${tx}px)` : `translateX(${tx}px) translateY(${dy}px)`
 
       if (!multi) {
         const under = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-track-id]') as HTMLElement | null
@@ -811,16 +981,50 @@ const ClipBlock = memo(function ClipBlock({
           dropEl = hi
         }
       }
+
+      const overMain = !multi && !!mainTrack && finalTrackId === mainTrack.id
+      if (overMain) {
+        // Sulla principale non serve l'aggancio: la clip si infila tra le altre.
+        showSnapGuide(null, pxPerSec)
+      } else {
+        const hStart = snapHit(ns, points, pxPerSec)
+        const hEnd = hStart == null ? snapHit(ns + dur, points, pxPerSec) : null
+        if (hStart != null) ns = hStart
+        else if (hEnd != null) ns = hEnd - dur
+        showSnapGuide(hStart ?? hEnd, pxPerSec)
+      }
+      finalStart = Math.max(0, ns)
+      const slot = shiftMain(overMain, finalStart)
+      const tx = (finalStart - origStart) * pxPerSec
+      // Single clip follows the cursor in BOTH axes (so you can drag it onto another
+      // track and SEE it move there); a multi-selection only slides horizontally.
+      for (const m of moveEls) m.style.transform = multi ? `translateX(${tx}px)` : `translateX(${tx}px) translateY(${dy}px)`
+      const ind = document.querySelector('.insert-mark') as HTMLElement | null
+      if (ind && dropEl) {
+        if (slot != null) {
+          ind.style.display = 'block'
+          ind.style.left = `${slot * pxPerSec}px`
+          ind.style.top = `${dropEl.offsetTop}px`
+          ind.style.height = `${dropEl.offsetHeight}px`
+        } else ind.style.display = 'none'
+      }
     }
     const onUp = (): void => {
       document.removeEventListener('pointermove', onMove)
       document.removeEventListener('pointerup', onUp)
       dropEl?.classList.remove('track--drop')
+      showSnapGuide(null, pxPerSec)
+      const ind = document.querySelector('.insert-mark') as HTMLElement | null
+      if (ind) ind.style.display = 'none'
       for (const m of moveEls) {
         m.style.pointerEvents = ''
         m.style.transform = ''
         m.style.zIndex = ''
         m.classList.remove('dragging')
+      }
+      for (const node of [...mainEls.values(), ...linked.map((l) => l.node)]) {
+        node.classList.remove('clip--shifting')
+        node.style.transform = ''
       }
       if (moved) {
         const st = useEditor.getState()
@@ -838,27 +1042,79 @@ const ClipBlock = memo(function ClipBlock({
     onSelect(clip.id)
     const el = ref.current
     if (!el) return
+    const st0 = useEditor.getState()
     const startX = e.clientX
     const origLeft = left
-    const origWidth = width
+    const isMain = !!track.main
+    const points = snapPoints(st0.project, st0.playhead, clip.id)
+    const srcTrue = clip.kind === 'media' && source && source.kind !== 'image' ? source.durationSec : Infinity
+    const prevEnd = isMain
+      ? -Infinity
+      : track.clips
+          .filter((x) => x.id !== clip.id && x.timelineStart < clip.timelineStart)
+          .reduce((m, x) => Math.max(m, x.timelineEnd), 0)
+    // Le clip dopo questa: sulla principale scorrono insieme al bordo (dal vivo).
+    const afterClips = track.clips.filter((x) => x.id !== clip.id && x.timelineStart >= clip.timelineStart)
+    // Sulla principale scorrono anche le clip collegate (sopra i pezzi che vengono dopo).
+    if (isMain) {
+      for (const t of st0.project.timeline.tracks) {
+        if (t.id === track.id) continue
+        for (const c of t.clips)
+          if (afterClips.some((m) => c.timelineStart >= m.timelineStart - 0.0015 && c.timelineStart < m.timelineEnd - 0.0015))
+            afterClips.push(c)
+      }
+    }
+    const after = afterClips
+      .map((x) => document.querySelector(`[data-clip-id="${x.id}"]`) as HTMLElement | null)
+      .filter(Boolean) as HTMLElement[]
     let deltaSec = 0
 
-    const onMove = (ev: PointerEvent): void => {
-      const dx = ev.clientX - startX
-      deltaSec = dx / pxPerSec
-      if (edge === 'start') {
-        const d = Math.min(dx, origWidth - 12)
-        el.style.left = `${origLeft + d}px`
-        el.style.width = `${origWidth - d}px`
-      } else {
-        el.style.width = `${Math.max(12, origWidth + dx)}px`
+    const geomFor = (d: number): { start: number; end: number } => {
+      if (clip.kind !== 'media') {
+        const s0 = clip.timelineStart
+        const e0 = clip.timelineEnd
+        return edge === 'start' ? { start: Math.min(e0 - 0.05, Math.max(prevEnd, s0 + d)), end: e0 } : { start: s0, end: Math.max(s0 + 0.05, e0 + d) }
       }
+      const r = resolveTrim(clip, edge, d, { prevEnd, srcDur: srcTrue })
+      return { start: r.timelineStart, end: r.timelineEnd }
+    }
+
+    const onMove = (ev: PointerEvent): void => {
+      let d = (ev.clientX - startX) / pxPerSec
+      // Aggancio del bordo (non sulla principale per l'inizio: lì l'inizio resta fermo).
+      const edgeAt = (edge === 'start' ? clip.timelineStart : clip.timelineEnd) + d
+      const hit = isMain && edge === 'start' ? null : snapHit(edgeAt, points, pxPerSec)
+      if (hit != null) d = hit - (edge === 'start' ? clip.timelineStart : clip.timelineEnd)
+      const g = geomFor(d)
+      deltaSec = d
+      const realHit = hit != null && Math.abs((edge === 'start' ? g.start : g.end) - hit) < 1e-3 ? hit : null
+      showSnapGuide(realHit, pxPerSec)
+      const newDur = g.end - g.start
+      if (isMain) {
+        // Sulla principale la clip resta attaccata alla precedente: cambia solo la
+        // larghezza, e tutto quello che viene dopo scorre della stessa quantità.
+        el.style.left = `${origLeft}px`
+        el.style.width = `${Math.max(6, newDur * pxPerSec)}px`
+        const shift = (newDur - (clip.timelineEnd - clip.timelineStart)) * pxPerSec
+        for (const n of after) n.style.transform = `translateX(${shift}px)`
+      } else {
+        el.style.left = `${g.start * pxPerSec}px`
+        el.style.width = `${Math.max(6, newDur * pxPerSec)}px`
+        if (edge === 'end') {
+          const shift = (g.end - clip.timelineEnd) * pxPerSec
+          for (const n of after) n.style.transform = `translateX(${shift}px)`
+        }
+      }
+      showTrimBadge(el, fmtDur(newDur))
     }
     const onUp = (): void => {
       document.removeEventListener('pointermove', onMove)
       document.removeEventListener('pointerup', onUp)
       el.style.left = ''
       el.style.width = ''
+      for (const n of after) n.style.transform = ''
+      showSnapGuide(null, pxPerSec)
+      showTrimBadge(el, null)
       if (Math.abs(deltaSec) > 0.01) useEditor.getState().trimClip(clip.id, edge, deltaSec)
     }
     document.addEventListener('pointermove', onMove)

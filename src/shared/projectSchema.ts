@@ -1,4 +1,5 @@
 import { genId } from './ids'
+import { ensureMainTrack } from './timelineOps'
 
 /**
  * The project document is the SINGLE SOURCE OF TRUTH for both the live preview
@@ -308,12 +309,16 @@ export interface Track {
   muted: boolean
   hidden: boolean
   locked: boolean
+  /** Traccia PRINCIPALE (una sola, video): magnetica come in CapCut, clip sempre
+   *  attaccate da 0 senza buchi. Le altre tracce restano libere. */
+  main?: boolean
   /** Clips are kept sorted by timelineStart. */
   clips: Clip[]
 }
 
 export interface Timeline {
-  /** Index 0 is the bottom-most (background) video track; higher = on top. */
+  /** Index 0 is drawn IN FRONT (top row of the timeline); higher index = further back.
+   *  The main track is normally the bottom-most video track, like in CapCut. */
   tracks: Track[]
 }
 
@@ -440,7 +445,7 @@ export function createProject(name = 'Senza titolo', aspect: AspectPreset = '9:1
     canvas: createCanvas(aspect),
     sources: [],
     timeline: {
-      tracks: [createTrack('video', 'Video 1'), createTrack('audio', 'Audio 1')]
+      tracks: [{ ...createTrack('video', 'Video 1'), main: true }, createTrack('audio', 'Audio 1')]
     },
     markers: [],
     createdAt: now,
@@ -559,6 +564,7 @@ export function migrateProject(raw: unknown): Project {
     }
   }
   if (!Array.isArray(p.markers)) p.markers = []
+  if (p.timeline?.tracks) ensureMainTrack(p.timeline.tracks)
   p.schemaVersion = SCHEMA_VERSION
   return p
 }

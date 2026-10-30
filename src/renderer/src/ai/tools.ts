@@ -10,9 +10,12 @@ import type {
   PostMeta,
   Source,
   TextStyle,
+  Track,
   TransitionPreset
 } from '@shared/projectSchema'
 import { LOOKS } from '@shared/looks'
+import { mainTrackOf } from '@shared/timelineOps'
+import { genId } from '@shared/ids'
 
 /**
  * The tool surface the in-app AI drives to build a reel. Each handler reads/writes the
@@ -352,26 +355,18 @@ function twoPersonStackGeom(
  *  volto — e col blur al MASSIMO, così non si riconosce praticamente niente. Quindi:
  *  maschera RETTANGOLARE a copertura piena della sua metà + sigma max. Niente ellissi sulla
  *  faccia (lasciavano scoperti corpo, vestiti e sfondo) e niente tracking per-frame. */
-function blurStackHalf(clipId: string, isBottom: boolean): void {
-  const ed = useEditor.getState()
-  ed.makeBlurRegion(clipId) // dup on a new track + gaussian blur
-  const blurId = useEditor.getState().selectedClipId
-  if (!blurId) return
-  // Coordinate CANVAS: metà alta (sinistra) o metà bassa (destra). Sconfino un filo oltre la
-  // giunzione e uso un feather minimo, così non resta alcun bordo nitido.
-  ed.setMask(blurId, {
-    shape: 'rectangle',
-    x: 0,
-    y: isBottom ? 0.49 : 0,
-    w: 1,
-    h: 0.51,
-    feather: 0.02,
-    invert: false
-  })
+function blurStackHalf(clipId: string, _isBottom: boolean): void {
+  // Nello stack ogni persona è GIÀ una clip a sé, grande esattamente come la sua metà:
+  // basta sfocare quella clip, senza copie su altre tracce (prima la copia sfocata finiva
+  // su una traccia nuova a ogni pezzo e il piano si spargeva su tante tracce).
   // Blur al massimo consentito (sigma 8..80): il riquadro dev'essere irriconoscibile.
-  ed.updateClip(blurId, (c) => {
-    const fx = (c as MediaClip).effects.find((e) => e.type === 'gblur')
-    if (fx) fx.params.sigma = 80
+  useEditor.getState().updateClip(clipId, (c) => {
+    const m = c as MediaClip
+    const fx = m.effects.find((e) => e.type === 'gblur')
+    if (fx) {
+      fx.enabled = true
+      fx.params.sigma = 80
+    } else m.effects.push({ id: genId('fx'), type: 'gblur', enabled: true, params: { sigma: 80 } })
   })
 }
 
@@ -478,10 +473,16 @@ export async function runTool(name: string, input: Record<string, unknown>, ctx:
       const dur = src.durationSec > 0 ? src.durationSec : 5
       sourceIn = clamp(sourceIn, 0, dur)
       sourceOut = clamp(sourceOut, sourceIn + 0.05, dur)
-      let track = ed.project.timeline.tracks.find((t) => t.type === 'video')
+      // Sempre sulla traccia PRINCIPALE: prima prendeva la prima traccia video della lista,
+      // che dopo una sfocatura poteva essere quella della sfocatura (pezzi sparsi su più tracce).
+      const findMain = (): Track | undefined => {
+        const ts = useEditor.getState().project.timeline.tracks
+        return mainTrackOf(ts) ?? ts.find((t) => t.type === 'video')
+      }
+      let track = findMain()
       if (!track) {
         ed.addTrack('video')
-        track = useEditor.getState().project.timeline.tracks.find((t) => t.type === 'video')
+        track = findMain()
       }
       if (!track) return { error: 'impossibile creare la traccia video' }
       const trackId = track.id
