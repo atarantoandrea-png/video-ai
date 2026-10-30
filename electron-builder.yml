@@ -2,6 +2,8 @@ appId: com.videoai.desktop
 productName: Video AI
 copyright: © 2026 Video AI
 
+afterPack: build/adhoc-sign.cjs
+
 directories:
   output: release
   buildResources: build
@@ -29,7 +31,8 @@ mac:
     - target: dmg
       arch: [arm64]
   artifactName: "Video-AI-${version}-mac-${arch}.${ext}"
-  # Unsigned for now: allow the app to run (the website explains the first-open step).
+  # Niente certificato Apple: electron-builder non firma, poi afterPack fa la firma
+  # ad-hoc (senza, macOS considera l'app «revocata» e la cancella al primo avvio).
   identity: null
 dmg:
   title: "Video AI ${version}"

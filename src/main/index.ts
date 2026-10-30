@@ -46,10 +46,13 @@ function createWindow(): void {
 app.whenReady().then(() => {
   registerMediaProtocol()
   registerIpc()
-  registerUpdater()
-  registerHttpServer()
+  // Il collaudo della migrazione deve restare locale e non prelevare lavori cloud.
+  if (process.env['VIDEOAI_MIGRATION_TEST'] !== '1') {
+    registerUpdater()
+    registerHttpServer()
+    startRenderWorker()
+  }
   runSetup()
-  startRenderWorker() // esegue gli export richiesti dal telefono (se il cloud è collegato)
 
   createWindow()
 

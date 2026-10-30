@@ -6,7 +6,8 @@ import { homedir } from 'os'
 export function runSetup(): void {
   try {
     installSkills()
-    registerMcpServer()
+    // Sul Mac il ponte MCP video-ai resta spento: lo strumento si guida con /reel-ai2.
+    if (process.platform !== 'darwin') registerMcpServer()
   } catch (e) {
     console.error('[video-ai setup]', e)
   }
@@ -31,7 +32,10 @@ function installSkills(): void {
   mkdirSync(dst, { recursive: true })
   for (const skill of ['reel-ai', 'reel-ai2', 'youtube-ai', 'video-ai-assistant']) {
     const from = join(src, skill)
-    if (existsSync(from)) cpSync(from, join(dst, skill), { recursive: true })
+    const to = join(dst, skill)
+    // Una skill che è un suo repo git (es. youtube-ai sincronizzata col VPS) non si sovrascrive.
+    if (existsSync(join(to, '.git'))) continue
+    if (existsSync(from)) cpSync(from, to, { recursive: true })
   }
 }
 
