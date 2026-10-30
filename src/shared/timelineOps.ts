@@ -214,6 +214,17 @@ export function previewMainLayout(
  * trascinata tu) non viene toccata. Se la clip della principale è stata cancellata, il
  * suo «gemello» (stessa sorgente e stesso inizio: l'altra metà dello stack) sparisce con lei.
  */
+/**
+ * La clip della principale a cui `c` è collegata, o null. Collegata = sta DENTRO un solo
+ * pezzo (inizia e finisce lì). Una musica o un titolo che coprono più pezzi restano fermi:
+ * altrimenti spostando il primo pezzo si porterebbero dietro la musica di tutto il reel.
+ */
+export function anchorOf(c: Clip, mainClips: Clip[]): Clip | null {
+  const m = mainClips.find((x) => c.timelineStart >= x.timelineStart - EPS && c.timelineStart < x.timelineEnd - EPS)
+  if (!m || m.id === c.id) return null
+  return c.timelineEnd <= m.timelineEnd + EPS ? m : null
+}
+
 export function followMain(before: Track[], tracks: Track[]): void {
   const prevMain = mainTrackOf(before)
   const main = mainTrackOf(tracks)
@@ -225,7 +236,7 @@ export function followMain(before: Track[], tracks: Track[]): void {
   for (const t of before) {
     if (t.id === prevMain.id) continue
     for (const c of t.clips) {
-      const m = prevMain.clips.find((x) => c.timelineStart >= x.timelineStart - EPS && c.timelineStart < x.timelineEnd - EPS)
+      const m = anchorOf(c, prevMain.clips)
       if (m) anchors.set(c.id, m)
     }
   }

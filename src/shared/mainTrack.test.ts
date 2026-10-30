@@ -134,3 +134,19 @@ describe('gemello dello stack', () => {
     expect((after[0].clips[0] as unknown as { sourceOut: number }).sourceOut).toBe(16)
   })
 })
+
+describe('cosa NON è collegato', () => {
+  it('una musica che copre più pezzi resta ferma quando sposto il primo pezzo', () => {
+    const media = (id: string, a: number, b: number, sourceId = 's'): Clip =>
+      ({ id, trackId: 't', kind: 'media', sourceId, timelineStart: a, timelineEnd: b }) as unknown as Clip
+    const before = [
+      track([media('m1', 0, 4), media('m2', 4, 8)], { id: 'main', main: true } as Partial<Track>),
+      track([media('music', 0, 8, 'mp3')], { id: 'au', type: 'audio' } as Partial<Track>)
+    ]
+    const after = structuredClone(before)
+    const c1 = after[0].clips[0]
+    insertIntoMain(after[0], c1, 1) // primo pezzo in fondo
+    followMain(before, after)
+    expect(pos(after[1])).toEqual([['music', 0, 8]])
+  })
+})

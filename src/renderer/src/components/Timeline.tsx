@@ -39,7 +39,7 @@ function PlayheadLine({
   )
 }
 import { timelineDuration, type Clip, type Project, type Track, type TransitionPreset } from '@shared/projectSchema'
-import { previewMainLayout, resolveTrim } from '@shared/timelineOps'
+import { anchorOf, previewMainLayout, resolveTrim } from '@shared/timelineOps'
 import { mediaUrl } from '@shared/media'
 import { formatTick } from '../util/format'
 import { ContextMenu, type MenuItem } from './ContextMenu'
@@ -912,7 +912,7 @@ const ClipBlock = memo(function ClipBlock({
         if (t.id === mainTrack.id) continue
         for (const c of t.clips) {
           if (c.id === clip.id) continue
-          const m = mainTrack.clips.find((x) => c.timelineStart >= x.timelineStart - 0.0015 && c.timelineStart < x.timelineEnd - 0.0015)
+          const m = anchorOf(c, mainTrack.clips)
           if (!m || m.id === clip.id) continue
           const node = document.querySelector(`[data-clip-id="${c.id}"]`) as HTMLElement | null
           if (node) {
@@ -1057,11 +1057,13 @@ const ClipBlock = memo(function ClipBlock({
     const afterClips = track.clips.filter((x) => x.id !== clip.id && x.timelineStart >= clip.timelineStart)
     // Sulla principale scorrono anche le clip collegate (sopra i pezzi che vengono dopo).
     if (isMain) {
+      const laterMain = new Set(afterClips.map((m) => m.id))
       for (const t of st0.project.timeline.tracks) {
         if (t.id === track.id) continue
-        for (const c of t.clips)
-          if (afterClips.some((m) => c.timelineStart >= m.timelineStart - 0.0015 && c.timelineStart < m.timelineEnd - 0.0015))
-            afterClips.push(c)
+        for (const c of t.clips) {
+          const m = anchorOf(c, track.clips)
+          if (m && laterMain.has(m.id)) afterClips.push(c)
+        }
       }
     }
     const after = afterClips
