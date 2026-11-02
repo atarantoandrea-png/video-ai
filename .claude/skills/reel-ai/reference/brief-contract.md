@@ -66,9 +66,9 @@ Questo è il **formato esatto** dell'output della skill e l'**input** dell'AI in
 4. [Shock] "<hook>"
 5. [Clickbait generico] "<hook>"
 
-## Descrizione (post)        # riflessione CON keyword, breve e profonda — dal "cervello" di Elisa (vedi hooks-seo.md)
-<es. "Ecco cosa succede quando... il mio punto di vista come medium. ..." — keyword congrue, no stuffing>
-hashtag: #ElisaSoulMedium #medium #aldilà #lutto #spiritualità    # 4-8, i primi branded
+## Descrizione (post)        # MESSAGGIO sul tema, mai dimostrazione: domanda universale → dolore → risposta con certezza → 1 riga sul consulto → rimando YouTube (vedi hooks-seo.md, RIFLESSIONE 1)
+<es. "Spesso ci chiediamo se i nostri cari vedano i momenti più importanti della nostra vita... (riflessione) ... In questo consulto una mamma lo fa capire a sua figlia attraverso un anello. È solo un frammento: il consulto completo lo trovate sul mio canale YouTube 💓">
+hashtag: #ElisaSoulMedium #medium #aldilà #lutto #spiritualità    # MASSIMO 5, il primo sempre #ElisaSoulMedium
 
 ## Primi commenti            # ALMENO 3 versioni, angoli diversi — APPROFONDIMENTO, non riassunto del video — vedi hooks-seo.md
 # REGOLA: NON ripetere ciò che il video già dice (leggi i text: dei segmenti); aggiungi il "pezzo in più".

@@ -40,21 +40,74 @@ strappalacrime); **emoji tipiche di Elisa** (💓 o 🙏🏻), max 1, sobria.
 
 ---
 
-## RIFLESSIONE 1 — la DESCRIZIONE (nel post): CON keyword, profonda ma PIÙ CORTA
+## RIFLESSIONE 1 — la DESCRIZIONE (nel post): un MESSAGGIO sul tema, mai una dimostrazione
 
-Una riflessione **breve** (2-3 righe) e **densa**, presa dal pensiero di Elisa, **con le keyword classiche**
-intessute con naturalezza (per la SEO/ricerca) — **mai keyword-stuffing**.
+> ⭐ **Modello approvato da Andrea il 2/11/2026** (reel «L'anello», consulto 23/10). Sostituisce lo schema
+> vecchio «Ecco cosa succede quando… / Il mio punto di vista come medium…», che sapeva di formula SEO.
 
-**Schema:** apri spesso con *«Ecco cosa succede quando…»* o *«Il mio punto di vista come medium…»* → 1-2
-frasi di riflessione vera → **hashtag**.
+La descrizione **non racconta il consulto e non prova niente**: è **una riflessione forte sul TEMA** del video,
+nella voce di Elisa. Il consulto è solo lo **spunto**, in una riga verso la fine. I reel sono **frammenti
+del consulto completo che esce su YouTube**: la descrizione rimanda lì.
 
-*Es: «Ecco cosa succede quando una mamma continua a cercare sua figlia: l'amore non si interrompe con la
-morte, cambia solo forma. Il mio punto di vista come medium su lutto, segni e ciò che resta dall'aldilà. 💓»*
+### La struttura (4 movimenti + chiusura)
 
-**Keyword — SOLO le congrue al video (3-5), non tutte:** `lutto · medianità · medium · aldilà · spiritualità ·
-anima · segni dei defunti · comunicazione con i defunti · karma · guarigione · pace`. Intessile naturali nel
-testo e/o negli **hashtag** (4-8, i primi branded: `#ElisaSoulMedium #medium #aldilà #lutto #spiritualità`).
-**Mai forzare** keyword non attinenti.
+1. **La domanda universale, al «noi».** Si apre con un pensiero che chiunque abbia perso qualcuno si porta
+   dentro. *Es: «Spesso ci chiediamo se i nostri cari vedano i momenti più importanti della nostra vita...
+   un traguardo, una casa nuova, un matrimonio che avremmo voluto vivere insieme a loro 💓»*
+   **Perché:** la prima riga è l'unica che si legge nell'anteprima del post. Deve agganciare chi NON conosce
+   Elisa e non sa nulla del consulto: una domanda che tutti abbiamo, non un fatto di quella persona.
+2. **Il dolore concreto, nominato con delicatezza.** *Es: «Sono i giorni in cui la loro assenza pesa di più.
+   Ci sembra ingiusto festeggiare senza di loro, e a volte rimandiamo, mettiamo la vita in pausa... come se
+   andare avanti volesse dire lasciarli indietro.»*
+   **Perché:** chi legge si riconosce. È il momento in cui la descrizione smette di parlare «di un consulto»
+   e comincia a parlare **di chi legge**.
+3. **La risposta di Elisa, con certezza.** *Es: «Ma chi ci ama non si perde i nostri momenti. Ci sono, a modo
+   loro... e sono proprio loro a spingerci a viverli, perché la nostra felicità è la cosa che desiderano di
+   più. Non ci chiedono di aspettarli: ci chiedono di vivere...»*
+   **Perché:** è il **messaggio**, il cuore del post. Elisa parla da guida che sa, non da qualcuno che deve
+   convincere: certezze, mai «forse».
+4. **Il consulto come spunto, una riga, in 3ª persona.** *Es: «In questo consulto una mamma lo fa capire a
+   sua figlia attraverso un anello.»*
+   **Perché:** il video fa già vedere tutto. Ripeterlo a parole, con i dettagli azzeccati, suona come
+   difendersi o dimostrare, e **toglie autorità**. Basta nominare il gesto (un anello, un sogno, una casa)
+   per lasciare a chi guarda il piacere di scoprirlo.
+5. **Chiusura:** «È solo un frammento: il consulto completo lo trovate sul mio canale YouTube 💓» → hashtag.
+   **Perché:** il reel è la porta, il video lungo è la casa. Nessuna CTA sui consulti (sono chiusi).
+
+### Le regole che ne derivano
+
+- **La riflessione deve essere VERA per quel consulto.** Si costruisce su ciò che emerge davvero (lì: lei
+  aveva messo in pausa matrimonio, sogni e figli perché la mamma non c'era). Leggi i `text:` dei segmenti e
+  la trascrizione, poi scegli il tema. Così il messaggio non è generico e non è inventato.
+- **VIETATO tutto ciò che sa di prova:** «prima ancora che mi parlasse di…», «io non sapevo nulla», «riporto
+  quello che mi arriva così com'è», «mi ha mostrato X e lei ha confermato», elenchi di dettagli indovinati,
+  «guardate fino alla fine per vedere se…». Andrea: *«sembra che debba dimostrare, ma io non voglio… voglio
+  più un messaggio e una riflessione forte sul tema»*.
+- **Non svelare il finale** del frammento (né la frase chiave, né il dettaglio che sorprende).
+- **Voce:** «noi» inclusivo, neutra (mai al femminile o al maschile verso chi legge), mai «defunto» (→ «chi
+  non c'è più», «i nostri cari»), mai «gente» (→ «persone»), puntini di sospensione al posto dei trattini
+  lunghi, cuore sempre **💓**. Calda ma asciutta, niente melodramma.
+- **Lunghezza:** 4 paragrafi brevi. Abbastanza per un messaggio vero, non un papiro.
+- **Keyword SEO** solo dentro il testo in modo naturale e negli **hashtag: massimo 5**, il primo sempre
+  `#ElisaSoulMedium` (es. `#ElisaSoulMedium #medium #medianità #aldilà #lutto`). Mai keyword-stuffing.
+- Sotto la descrizione va sempre la **Descrizione extra** fissa (sezione apposita del brief).
+
+### Esempio completo (approvato)
+
+> Spesso ci chiediamo se i nostri cari vedano i momenti più importanti della nostra vita... un traguardo,
+> una casa nuova, un matrimonio che avremmo voluto vivere insieme a loro 💓
+>
+> Sono i giorni in cui la loro assenza pesa di più. Ci sembra ingiusto festeggiare senza di loro, e a volte
+> rimandiamo, mettiamo la vita in pausa... come se andare avanti volesse dire lasciarli indietro.
+>
+> Ma chi ci ama non si perde i nostri momenti. Ci sono, a modo loro... e sono proprio loro a spingerci a
+> viverli, perché la nostra felicità è la cosa che desiderano di più. Non ci chiedono di aspettarli: ci
+> chiedono di vivere, sapendo che ogni passo importante lo facciamo ancora insieme.
+>
+> In questo consulto una mamma lo fa capire a sua figlia attraverso un anello. È solo un frammento: il
+> consulto completo lo trovate sul mio canale YouTube 💓
+>
+> #ElisaSoulMedium #medium #medianità #aldilà #lutto
 
 ---
 

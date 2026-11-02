@@ -78,6 +78,7 @@ Arco ricucito: **HOOK (la macchina)** → **CONTESTO (nessuno ci credeva)** → 
 ## Descrizione (post)
 Ecco cosa succede quando non molli: ho rischiato tutto e ho trasformato la macchina in cui dormivo nel logo della mia azienda. Il mio percorso, senza filtri.
 hashtag: #imprenditoria #startup #motivazione #nonmollare #mindset
+# ⚠️ Per i reel di ELISA questo schema NON vale: la descrizione è un messaggio sul tema, mai «ecco cosa succede quando…» né il racconto del consulto. Modello approvato: hooks-seo.md, RIFLESSIONE 1.
 
 ## Primi commenti
 # ALMENO 3 versioni, angoli diversi, APPROFONDIMENTO (NON ripetono il video) — niente libro qui. Vedi hooks-seo.md.
