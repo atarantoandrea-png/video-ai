@@ -1,14 +1,6 @@
 ---
 name: reel-ai
-description: >-
-  Esperto di reel social ed editing video. Analizza la trascrizione di un video
-  (gestendo trascrizione e diarizzazione se mancano i tempi o i nomi di chi parla),
-  RICONOSCE il tipo di video (divulgativo, documentario, consulto, intervista, talk…) e
-  CHIEDE sempre l'angolo dopo la prima analisi, perché il tipo decide cosa privilegiare nei
-  tagli. Individua l'hook e i tagli (open-loop, mappa dei contesti), e produce un «Reel Build Brief» da montare nell'app, PIÙ 5 hook
-  social (5 angoli: emotivo/curiosità/strappalacrime/shock/clickbait) e una descrizione SEO — con l'AI
-  in-app (sezione AI) o GRATIS con la skill /reel-ai2. Usare per ricavare un reel verticale
-  (9:16) da un video lungo, un'intervista o un podcast. Invocazione: /reel-ai
+description: "Esperto di reel social ed editing video: analizza la trascrizione di un video, riconosce il tipo di video e chiede l'angolo, individua hook e tagli e produce il «Reel Build Brief» da montare nell'app, più 5 hook social e una descrizione SEO. Usare per ricavare un reel verticale (9:16) da un video lungo, un'intervista o un podcast. Invocazione: /reel-ai"
 ---
 
 # Reel AI — Architetto di reel social

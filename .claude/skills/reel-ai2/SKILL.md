@@ -1,13 +1,6 @@
 ---
 name: reel-ai2
-description: >-
-  Monta il reel DIRETTAMENTE nell'editor Video AI prendendo il controllo del Mac,
-  GRATIS (senza chiave né crediti API). Fa esattamente quello che fa l'AI dentro
-  l'app (Parte 2), ma guidato da Claude Code: chiede il «Reel Build Brief» (prodotto
-  da /reel-ai), genera il PIANO di montaggio (lista di tool-call), poi apre l'app,
-  importa il video, incolla il piano e preme «⚡ Costruisci GRATIS». Usare quando
-  l'utente vuole montare il reel sulla timeline senza spendere crediti API.
-  Invocazione: /reel-ai2
+description: "Monta il reel DIRETTAMENTE nell'editor Video AI, GRATIS (senza chiave né crediti API): parte dal «Reel Build Brief» di /reel-ai, genera il PIANO di montaggio e chiede sempre se prendere il controllo del Mac (apre l'app, importa il video, incolla il piano e preme «⚡ Costruisci GRATIS») o dare solo il codice JSON da copiare. Usare quando l'utente vuole montare il reel sulla timeline senza spendere crediti API. Invocazione: /reel-ai2"
 ---
 
 # Reel AI 2 — Monta il reel nell'app, GRATIS, prendendo il controllo del Mac
@@ -48,6 +41,15 @@ Apri chiedendo: *"Incollami il «Reel Build Brief» prodotto da /reel-ai (oppure
 - Se non ce l'ha → proponi di lanciare prima **/reel-ai** per generarlo, poi torna qui.
 - Dal brief estrai: **formato** (reel = 9:16), **sorgente/i** (nome file del video), e i **segmenti in ordine** con `sourceIn`/`sourceOut` in secondi, ruolo, speaker e **hint di reframe/privacy**.
 - Se manca un timecode, **non inventarlo**: chiedilo all'utente (come fa /reel-ai).
+
+## Fase 1B — Scegli la modalità (OBBLIGATORIA)
+
+**Chiedi SEMPRE all'utente** prima di procedere:
+
+> *"Come preferisci? (1) Prendo il controllo del Mac, apro Video AI e monto tutto io — oppure (2) ti genero solo il codice JSON da copiare dentro Video AI?"*
+
+- **Se sceglie (1) — Controllo del Mac**: procedi normalmente con Fase 2 → Fase 3 → Fase 4.
+- **Se sceglie (2) — Solo codice**: genera il piano JSON (Fase 2), **mostralo in chat come testo copiabile** (blocco ```json), e **fermati**. Niente computer-use, niente Fase 3. L'utente lo copierà e incollerà da solo nel pannello AI di Video AI.
 
 ## Fase 2 — Genera il PIANO (il cuore, gratis)
 
