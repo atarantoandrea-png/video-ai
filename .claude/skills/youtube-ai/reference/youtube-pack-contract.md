@@ -48,14 +48,10 @@ così Andrea (o la Fase upload) può copiarlo dall'alto verso il basso dentro Yo
 ## Hashtag (i primi 3 compaiono sopra il titolo)
 #Tag1 #Tag2 #Tag3 #Tag4 #Tag5
 
-## Capitoli / timestamp (INDICE — SEMPRE, dentro la descrizione subito prima degli #)
-# In youtube-ai i tempi sono SEMPRE reali (trascrizione + video montato) → l'indice è SEMPRE presente,
-# alla FINE della descrizione, subito prima del blocco HASHTAG. Il primo DEVE essere 00:00.
-
-## Sottotitoli (tracce generate)
-- it (originale): <percorso file .srt>
-- en: <percorso> · es: <percorso> · ja: <percorso> · zh-Hans: <percorso> · hi: <percorso> · ar: <percorso>
-# (i file li genera la Fase Sottotitoli; vedi subtitles.md)
+## Capitoli / timestamp (INDICE — dentro la descrizione, subito prima degli #)
+# I tempi vengono SOLO dalla trascrizione (il video si carica integrale, non montato): se c'è la
+# trascrizione l'indice va alla FINE della descrizione, subito prima del blocco HASHTAG, primo 00:00.
+# Se la trascrizione manca → niente indice.
 
 ## Concept copertina (2-3 varianti) — la genera TUTTA GPT
 ### Variante A — <nome>
@@ -76,6 +72,6 @@ così Andrea (o la Fase upload) può copiarlo dall'alto verso il basso dentro Yo
 - **Mai** inventare timestamp: se il brief/carosello non li ha, scrivi la riga "nessun capitolo".
 - **Tag ordinati** per rilevanza (keyword primaria per prima); includi sempre `Elisa Soul Medium`.
 - **Hashtag**: 3-5, mai >15; `#ElisaSoulMedium` primo (vedi house-style + algorithm-playbook).
-- La **Descrizione** dev'essere già pronta da incollare (capitoli inclusi nel testo).
-- I **percorsi sottotitoli** vengono riempiti dopo la generazione (Fase Sottotitoli); se l'utente vuole
-  solo il pacchetto testuale e non l'upload, lascia i percorsi come `— (da generare)`.
+- La **Descrizione** dev'essere già pronta da incollare (capitoli inclusi nel testo), **in prima persona**
+  nella voce di Elisa, con la **riflessione** sul tema centrale.
+- **Niente sottotitoli**: la skill non genera tracce SRT (restano le auto-caption IT di YouTube).

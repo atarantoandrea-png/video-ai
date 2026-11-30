@@ -59,7 +59,9 @@ Esempi reali:
 ## 2. TITOLO COPERTINA (≤5 parole, CURIOSITÀ, open-loop)
 
 Breve, emotivo, **un'anteprima che apre un loop** — NON il titolo intero. Minuscolo/intimo quando aiuta.
-Proponi **2-3 varianti**.
+Proponi **2-3 varianti**, **SEMPRE shock/emotive/clickbait** (massima curiosità), e **falle scegliere PRIMA**
+di generare la copertina. ⚠️ Il **titolo del video** (sez. 1) dev'essere **diverso / più approfondito** rispetto
+al titolo-copertina — **mai identici**: la copertina è il gancio secco, il titolo lo espande + keyword.
 
 Pattern:
 - Rivelazione 3ª persona: `È tornato per proteggerla`, `Non l'ha mai lasciata`

@@ -55,11 +55,7 @@ consulto medianico, Elisa Soul Medium, medium italiano, comunicazione con l'aldi
 02:14 Lui si fa riconoscere: i primi messaggi
 06:40 I dettagli confermati da madre e sorella
 12:05 Una settimana dopo: il padre lo raggiunge
-# (timestamp da confermare sul montaggio finale)
-
-## Sottotitoli (tracce generate)
-- it (originale): sub_it.srt
-- en: sub_en.srt · es: sub_es.srt · ja: sub_ja.srt · zh-Hans: sub_zh-Hans.srt · hi: sub_hi.srt · ar: sub_ar.srt
+# (timestamp presi dalla trascrizione — il video si carica integrale)
 
 ## Concept copertina (2-3 varianti) — la genera TUTTA GPT
 ### Variante A — "La luce che resta"

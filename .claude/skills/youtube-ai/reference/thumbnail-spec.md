@@ -1,7 +1,13 @@
 # thumbnail-spec.md — Copertina via GPT: FORMULA VINCENTE (validata)
 
 Formula **approvata da Andrea** su una copertina reale ("HO VISTO / TUTTO / DA FUORI"): la grafica la fa
-**tutta GPT** (sfondo + Elisa + testo), pilotando ChatGPT con `comando io gpt` (vedi `cover-auto.md`).
+**tutta GPT** (sfondo + Elisa + testo).
+
+> ⚠️ **PRIMA di generare: SCRIVI SEMPRE gli hook e falli scegliere all'utente.** Il testo/hook della copertina
+> è **SEMPRE emotivo / shock / clickbait**, per la **massima curiosità** (mai piatto/descrittivo). E il
+> **TITOLO del video ≠ copertina**: dev'essere **diverso o più approfondito** (la copertina è il gancio secco;
+> il titolo lo espande e aggiunge la keyword ricercabile). **Canale DEFAULT = Chrome** (foto incollata dagli
+> appunti — vedi `senza-controllo-pc.md`), non l'app desktop.
 
 ## Le 5 regole (sempre)
 1. **CURIOSITÀ = DOLORE/PAURA**. Per i consulti l'aggancio punta sul **dolore o la paura dell'evento** —

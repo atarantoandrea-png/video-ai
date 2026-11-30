@@ -79,12 +79,9 @@ Per ogni campo: `find` per etichetta/ruolo → `form_input` (testo/select) o cli
 - ✅ Checkpoint: `get_page_text` del pannello Dettagli, echo compatto ad Andrea. Non avanzare se una
   verifica fallisce.
 
-### Fase 3 — Sottotitoli (le 7 tracce) — vedi `subtitles.md`
-- Se i file SRT sono già stati generati: nel flusso di upload c'è il passo **Sottotitoli/Subtitles**
-  (oppure si fanno dal pannello Sottotitoli del video). Per ogni lingua: **Aggiungi lingua** → scegli
-  lingua → **Carica file → Con i tempi** → seleziona `sub_<lang>.srt` (via `file_upload`, sono file di
-  sessione) → **Pubblica/Salva** la traccia → verifica che compaia nell'elenco.
-- Ordine: `it` (originale) → `en, es, ja, zh-Hans, hi, ar`. Imposta **lingua video = Italiano**.
+### Fase 3 — Sottotitoli → **SALTATA**
+- La skill **non** genera né carica tracce SRT: restano le **auto-caption italiane** di YouTube.
+- Unica cosa da impostare: **lingua video = Italiano**.
 
 ### Fase 4 — Monetizzazione (OBBLIGATORIA: annunci ON)
 1. `find "Monetizzazione / Monetization"` nello stepper a sinistra (Dettagli → **Monetizzazione** →
@@ -113,11 +110,31 @@ Per ogni campo: `find` per etichetta/ruolo → `form_input` (testo/select) o cli
   `studio.youtube.com/video/<ID>/edit`) per riaprirlo in Sessione 2.
 
 ### 🔁 Handoff (fine Sessione 1)
-> **"Fatto ✅ Ho caricato il video completo e impostato titolo, descrizione SEO (con capitoli), tag,
-> playlist, lingua, categoria, pubblico = non per bambini, **monetizzazione ON con tutti gli annunci**,
-> e i sottotitoli (it + en/es/ja/zh/hi/ar). Visibilità = **Privato (bozza)**. Quando hai la copertina,
-> riprendi la conversazione e dimmi **dove sta** e **quando/a che ora** pubblicare: imposto la copertina,
-> ti mostro il riepilogo e **programmo**."**
+> **"Fatto ✅ Ho caricato il video integrale e impostato titolo, descrizione SEO (con capitoli), tag,
+> playlist, lingua, categoria, pubblico = non per bambini, **monetizzazione ON con tutti gli annunci** e
+> la copertina. Visibilità = **Privato (bozza)**: <url>. La pubblicazione la decidi tu."**
+### Fase 4-bis — Idoneità per gli annunci (RISPOSTE FISSE, decise da Andrea)
+La valutazione **blocca** il passaggio alla visibilità. Per i **consulti di Elisa** si compila **sempre così**,
+senza chiedere (è irreversibile una volta inviata, ma la risposta è stabilita):
+
+| Voce | Risposta |
+|---|---|
+| **Eventi sensibili** | ⚠️ apri la voce → **«Discussioni relative a decessi o tragedie senza fini di strumentalizzazione o toni sprezzanti»** |
+| Linguaggio inappropriato | Assente |
+| Contenuti per adulti | Assente |
+| Violenza | Assente |
+| Contenuti scioccanti | Assente |
+| Azioni dannose e dichiarazioni non affidabili | Assente |
+| Droghe e sostanze | Assente |
+| Contenuti dispregiativi e che incitano all'odio | Assente |
+| Contenuti correlati alle armi da fuoco | Assente |
+| Questioni controverse | Assente |
+
+- **Mai** «Assente» su Eventi sensibili: nei consulti si parla di morte, e questa è la risposta onesta —
+  con quell'opzione il risultato resta comunque **«Idoneo per gli annunci»**.
+- **Non** spuntare «Nessuno dei contenuti precedenti».
+- Verifica che nel riquadro a destra compaia **«Idoneo per gli annunci»** (Annunci ✓ · YouTube Premium ✓ ·
+  Altre entrate ✓), poi clicca **«Invia valutazione»**.
 
 ---
 
@@ -138,8 +155,7 @@ Per ogni campo: `find` per etichetta/ruolo → `form_input` (testo/select) o cli
    (`form_input`); **conferma il fuso** mostrato. Verifica la rilettura della data/ora.
 2. Mostra il **RIEPILOGO**: titolo · anteprima descrizione (primi ~200 char + "capitoli presenti ✅") ·
    n. tag · playlist · lingua · categoria · **non per bambini ✅** · **monetizzazione ON, annunci tutti
-   (mid-roll inclusi) ✅** · **sottotitoli: 7 lingue ✅** · **copertina impostata ✅** · **programmazione:
-   <GG/MM hh:mm>**.
+   (mid-roll inclusi) ✅** · **copertina impostata ✅** · **programmazione: <GG/MM hh:mm>**.
 3. Chiedi: *"Confermi? Scrivi «vai» per programmare per <GG/MM hh:mm>."* **Attendi "vai"** esplicito.
    Senza "vai" → **non** cliccare.
 4. Su "vai": `find "Programma / Schedule"` (il pulsante finale) → click.
