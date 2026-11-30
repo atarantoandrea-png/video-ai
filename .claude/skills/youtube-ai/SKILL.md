@@ -148,7 +148,7 @@ Scegli la **foto** dal DB (`reference/cover-images.md`; consulti = espressione *
 componi il **prompt** (`reference/thumbnail-spec.md`: sfondo cupo + testo a dimensioni diverse + 1 parola in
 gradiente, volto di Elisa identico dalla foto). Poi:
 - **«la generi tu»** → **ChatGPT via estensione Chrome**, foto allegata **dagli appunti**
-  (`reference/senza-controllo-pc.md` §B): **prompt → (ri)metti la foto negli appunti → `ctrl+v` → invio**.
+  (`reference/senza-controllo-pc.md` §B): **prompt → (ri)metti la foto negli appunti → `cmd+v` → invio**.
   ⚠️ **Gotcha 1:** il `type` **sovrascrive gli appunti** → rimetti la foto DOPO aver scritto il prompt.
   ⚠️ **Gotcha 2:** se sembra "impuntata", **ricarica la pagina della chat**: spesso è già pronta lato server.
   Poi **scarica** (menu di condivisione dell'immagine → «Scarica») e **portala a 1280×720** con ffmpeg.

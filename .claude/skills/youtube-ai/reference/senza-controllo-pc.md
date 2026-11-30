@@ -10,7 +10,7 @@ gesto che resta all'utente** è selezionare il file video nell'upload di YouTube
 
 ## Regola d'oro sui BROWSER e il computer-use
 - Il computer-use di Anthropic concede i **browser SOLO in tier "lettura"**: puoi **vedere** Chrome ma **non**
-  cliccare/digitare, **nemmeno nelle finestre di selezione file** (i picker "Apri" appartengono a chrome.exe).
+  cliccare/digitare, **nemmeno nelle finestre di selezione file** (i picker "Apri" appartengono a Chrome).
 - Per **interagire** con una pagina web usa **SEMPRE l'estensione Chrome** (`mcp__claude-in-chrome__*`), mai il
   computer-use a pixel.
 - Conseguenza pratica: **i due "Seleziona file" (foto per ChatGPT, video per YouTube) NON sono pilotabili** dal
@@ -57,7 +57,7 @@ La persona è a schermo solo quando parla. Rileva **quando** è inquadrata e sfo
    finestre, tempi **ri-basati** a 0 con `-ss <start> -t <dur>`), poi **concatena** i blocchi (`-f concat -c copy`)
    → **un unico file**. Filtro per blocco:
    `[0:v]split=2[a][b];[b]gblur=sigma=40[bl];[a][bl]overlay=enable='between(t,..)+between(t,..)'[v]`.
-   ⚠️ **Locale IT**: forza il **punto** decimale (`InvariantCulture`), o PowerShell scrive `8,6` e rompe il filtro.
+   ⚠️ **Locale IT**: forza il **punto** decimale (in bash `LC_ALL=C printf '%.2f'`), o con le impostazioni italiane esce `8,6` e rompe il filtro.
 
 ### A.3 — Note
 - **Video integrale** (nessun taglio) + blur è il caso tipico dei consulti: nessun `add_segment`, solo il blur.
@@ -70,14 +70,16 @@ La persona è a schermo solo quando parla. Rileva **quando** è inquadrata e sfo
 ## (B) COPERTINA in ChatGPT — da Chrome, allegando la foto via CLIPBOARD
 `file_upload` dell'estensione **rifiuta** i file non condivisi con la sessione (Desktop/Download/scratchpad) e il
 picker nativo non è pilotabile (browser in lettura). **Soluzione (dal /carosello): incolla la foto dagli appunti.**
-1. **Metti la foto negli appunti come immagine** (PowerShell 5.1 è STA → ok):
-   ```powershell
-   Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName System.Drawing
-   $img=[System.Drawing.Image]::FromFile($path); [System.Windows.Forms.Clipboard]::SetImage($img); $img.Dispose()
+1. **Metti la foto negli appunti come immagine** (Mac; se è enorme riducila prima: `sips -Z 1600 foto.jpg --out /tmp/foto-gpt.jpg`):
+   ```bash
+   osascript -e 'set the clipboard to (read (POSIX file "/percorso/foto.jpg") as JPEG picture)'
    ```
+   Per un `.png` usa `as «class PNGf»`. Verifica con `osascript -e 'clipboard info'`: deve comparire `JPEG picture`.
+   ⚠️ Gli appunti sono di Andrea: prima salva il suo testo (`pbpaste > /tmp/appunti-andrea.txt`), alla fine
+   rimettilo (`pbcopy < /tmp/appunti-andrea.txt`).
 2. Su `chatgpt.com` (estensione Chrome, utente **loggato** — Plus, «Maverick Consulting»): **scrivi il prompt** nel
    box (`type`), **poi RI-metti la foto negli appunti** (⚠️ **il `type` sovrascrive gli appunti!**), quindi
-   **click nel box** e **`key ctrl+v`** → l'immagine si **incolla come allegato** (compare la miniatura). Poi
+   **click nel box** e **`key cmd+v`** → l'immagine si **incolla come allegato** (compare la miniatura). Poi
    **click sulla freccia di invio**. Ordine giusto: **prompt → (ri)clipboard → paste → invio**.
 3. Generazione **~1–1.5 min**. ⚠️ Se il client resta **"impuntato"** sull'animazione a puntini a lungo,
    **RICARICA la pagina della chat** (naviga sulla stessa URL): spesso l'immagine è **già pronta lato server**.
